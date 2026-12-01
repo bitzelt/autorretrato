@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi primer three.js</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: #cfe8ff; overflow: hidden; }
 </style>
 <script type="importmap">
 {
@@ -24,7 +24,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // 1. Escena, cámara y renderer
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xffffff);
+scene.background = new THREE.Color(0xcfe8ff);
+scene.fog = new THREE.Fog(0xcfe8ff, 10, 40);
 
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
 camera.position.set(0, 1, 3);
@@ -40,16 +41,26 @@ const sol = new THREE.DirectionalLight(0xffffff, 2);
 sol.position.set(3, 5, 2);
 scene.add(sol);
 
-// 3. Controles del mouse (girar, zoom, mover)
+// 3. Mar
+const marGeo = new THREE.PlaneGeometry(60, 60, 150, 150);
+marGeo.rotateX(-Math.PI / 2);
+const mar = new THREE.Mesh(
+  marGeo,
+  new THREE.MeshStandardMaterial({ color: 0x1e6fb5, roughness: 0.35, flatShading: true })
+);
+mar.position.y = -1;
+scene.add(mar);
+const pos = marGeo.attributes.position;
+
+// 4. Controles del mouse (girar, zoom, mover)
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
-// 4. Cargar el modelo (model.glb tiene que estar en la misma carpeta que este HTML)
+// 5. Cargar el modelo (model.glb tiene que estar en la misma carpeta que este HTML)
 new GLTFLoader().load(
   'model.glb',
   (gltf) => {
     const modelo = gltf.scene;
-    // Centrarlo y ajustarlo a un tamaño razonable
     const caja = new THREE.Box3().setFromObject(modelo);
     const centro = caja.getCenter(new THREE.Vector3());
     const tamaño = caja.getSize(new THREE.Vector3()).length();
@@ -59,7 +70,7 @@ new GLTFLoader().load(
   },
   undefined,
   () => {
-    // Si no encuentra model.glb, muestra un cubo para que veas que todo funciona
+    // Si no encuentra model.glb, muestra un cubo
     const cubo = new THREE.Mesh(
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.MeshStandardMaterial({ color: 0x44aaff })
@@ -68,9 +79,22 @@ new GLTFLoader().load(
   }
 );
 
-// 5. Loop de animación
+// 6. Loop de animación
 function animar() {
   requestAnimationFrame(animar);
+
+  const t = performance.now() * 0.001;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i,
+      Math.sin(x * 0.4 + t) * 0.25 +
+      Math.sin(z * 0.3 + t * 1.3) * 0.2 +
+      Math.sin((x + z) * 0.2 + t * 0.7) * 0.15
+    );
+  }
+  pos.needsUpdate = true;
+  marGeo.computeVertexNormals();
+
   controls.update();
   renderer.render(scene, camera);
 }
